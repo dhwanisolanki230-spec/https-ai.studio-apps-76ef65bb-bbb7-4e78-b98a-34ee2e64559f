@@ -1,0 +1,240 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "SmartPay demo account profile and simulated wallet state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "User full display name."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Verified account email address."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 20,
+          "description": "Simulated demo mobile number."
+        },
+        "smartPayId": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9._\\-]+@smartpay$",
+          "description": "Simulated SmartPay payment handle."
+        },
+        "walletBalance": {
+          "type": "number",
+          "description": "Simulated demo wallet balance in INR."
+        },
+        "accountTier": {
+          "type": "string",
+          "enum": ["student", "standard", "merchant_demo"],
+          "description": "Demo account tier."
+        },
+        "dailyLimit": {
+          "type": "number",
+          "description": "Simulated daily spending limit in INR."
+        },
+        "biometricLock": {
+          "type": "boolean",
+          "description": "Simulated confirmation lock preference."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "In-app transaction alert preference."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "User theme preference."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of registration."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile or balance update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "phone",
+        "smartPayId",
+        "walletBalance",
+        "accountTier",
+        "dailyLimit",
+        "biometricLock",
+        "notificationsEnabled",
+        "darkMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Immutable simulated digital payment ledger entry.",
+      "type": "object",
+      "properties": {
+        "txId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique generated SmartPay transaction identifier."
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["send", "receive", "recharge", "dth", "bank_transfer", "electricity", "water", "qr_pay", "topup", "cashback"],
+          "description": "Simulated payment workflow type."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["debit", "credit"],
+          "description": "Whether the simulated balance decreased or increased."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Simulated transaction amount in INR."
+        },
+        "counterpartyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Recipient, merchant, utility board, or sender name."
+        },
+        "counterpartyHandle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Simulated handle, mobile number, or consumer account ID."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Display category for filtering and analytics."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional payment remark."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["success", "failed"],
+          "description": "Terminal simulated transaction status."
+        },
+        "failureReason": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Reason when simulated transaction fails."
+        },
+        "balanceAfter": {
+          "type": "number",
+          "description": "Simulated wallet balance snapshot after this transaction."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when transaction was recorded."
+        }
+      },
+      "required": [
+        "txId",
+        "uid",
+        "type",
+        "direction",
+        "amount",
+        "counterpartyName",
+        "counterpartyHandle",
+        "category",
+        "note",
+        "status",
+        "failureReason",
+        "balanceAfter",
+        "createdAt"
+      ]
+    },
+    "Beneficiary": {
+      "title": "Beneficiary",
+      "description": "Saved demo recipient or utility consumer profile.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique beneficiary identifier."
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Contact or biller name."
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "description": "SmartPay ID, phone number, or consumer ID."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["peer", "merchant", "utility"],
+          "description": "Beneficiary classification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved."
+        }
+      },
+      "required": ["id", "uid", "name", "handle", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user demo wallet profile isolated to the authenticated owner."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Simulated transaction records owned by the user."
+    },
+    "/users/{userId}/beneficiaries/{beneficiaryId}": {
+      "schema": { "$ref": "#/entities/Beneficiary" },
+      "description": "Saved demo beneficiaries and quick-pay contacts owned by the user."
+    }
+  }
+}

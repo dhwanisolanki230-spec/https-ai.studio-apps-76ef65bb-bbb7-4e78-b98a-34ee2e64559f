@@ -1,0 +1,220 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Pillar 2: Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'phone',
+          'smartPayId',
+          'walletBalance',
+          'accountTier',
+          'dailyLimit',
+          'biometricLock',
+          'notificationsEnabled',
+          'darkMode',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'phone',
+          'smartPayId',
+          'walletBalance',
+          'accountTier',
+          'dailyLimit',
+          'biometricLock',
+          'notificationsEnabled',
+          'darkMode',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 20
+        && data.smartPayId is string && data.smartPayId.size() >= 10 && data.smartPayId.size() <= 64 && data.smartPayId.matches('^[a-zA-Z0-9._\\-]+@smartpay$')
+        && data.walletBalance is number && data.walletBalance >= 0 && data.walletBalance <= 10000000
+        && data.accountTier is string && data.accountTier in ['student', 'standard', 'merchant_demo']
+        && data.dailyLimit is number && data.dailyLimit >= 500 && data.dailyLimit <= 500000
+        && data.biometricLock is bool
+        && data.notificationsEnabled is bool
+        && data.darkMode is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId, txId) {
+      return data.keys().hasAll([
+          'txId',
+          'uid',
+          'type',
+          'direction',
+          'amount',
+          'counterpartyName',
+          'counterpartyHandle',
+          'category',
+          'note',
+          'status',
+          'failureReason',
+          'balanceAfter',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'txId',
+          'uid',
+          'type',
+          'direction',
+          'amount',
+          'counterpartyName',
+          'counterpartyHandle',
+          'category',
+          'note',
+          'status',
+          'failureReason',
+          'balanceAfter',
+          'createdAt'
+        ])
+        && data.txId is string && data.txId == txId && data.txId.size() >= 6 && data.txId.size() <= 64 && data.txId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.type is string && data.type in ['send', 'receive', 'recharge', 'electricity', 'water', 'qr_pay', 'topup']
+        && data.direction is string && data.direction in ['debit', 'credit']
+        && data.amount is number && data.amount > 0 && data.amount <= 500000
+        && data.counterpartyName is string && data.counterpartyName.size() >= 1 && data.counterpartyName.size() <= 100
+        && data.counterpartyHandle is string && data.counterpartyHandle.size() >= 1 && data.counterpartyHandle.size() <= 100
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.note is string && data.note.size() <= 160
+        && data.status is string && data.status in ['success', 'failed']
+        && data.failureReason is string && data.failureReason.size() <= 160
+        && data.balanceAfter is number && data.balanceAfter >= 0 && data.balanceAfter <= 10000000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBeneficiary(data, userId, beneficiaryId) {
+      return data.keys().hasAll(['id', 'uid', 'name', 'handle', 'category', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'name', 'handle', 'category', 'createdAt'])
+        && data.id is string && data.id == beneficiaryId && data.id.size() >= 2 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.handle is string && data.handle.size() >= 3 && data.handle.size() <= 80
+        && data.category is string && data.category in ['peer', 'merchant', 'utility']
+        && data.createdAt is timestamp;
+    }
+
+    // Users Collection (PII Isolated to Owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Simulated wallet balance update
+          incoming().diff(existing()).affectedKeys().hasOnly(['walletBalance', 'updatedAt'])
+          // Action 2: Profile & settings update
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'phone',
+            'smartPayId',
+            'accountTier',
+            'dailyLimit',
+            'biometricLock',
+            'notificationsEnabled',
+            'darkMode',
+            'updatedAt'
+          ])
+          // Action 3: Demo account reset / persona switch
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'walletBalance',
+            'displayName',
+            'phone',
+            'smartPayId',
+            'accountTier',
+            'dailyLimit',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      // Transactions Subcollection (Master Gate + Immutable Ledger)
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(txId)
+          && isOwner(userId)
+          && isValidTransaction(incoming(), userId, txId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+
+        // Terminal State Locking: Simulated transactions cannot be modified once written
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+      }
+
+      // Beneficiaries Subcollection (Master Gate)
+      match /beneficiaries/{beneficiaryId} {
+        allow get: if isValidId(userId) && isValidId(beneficiaryId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(beneficiaryId)
+          && isOwner(userId)
+          && isValidBeneficiary(incoming(), userId, beneficiaryId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(beneficiaryId) && isOwner(userId);
+      }
+    }
+  }
+}

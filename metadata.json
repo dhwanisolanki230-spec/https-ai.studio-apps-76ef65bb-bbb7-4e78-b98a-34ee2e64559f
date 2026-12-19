@@ -1,0 +1,6 @@
+{
+  "name": "SmartPay — Digital Payment & Demo Wallet Prototype",
+  "description": "A Paytm-inspired digital payment prototype built with React, TypeScript, Firebase Auth, Cloud Firestore, Kotlin Jetpack Compose, and an AI-powered FAQ assistant.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
